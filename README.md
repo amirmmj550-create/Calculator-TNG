@@ -39,7 +39,7 @@ The 0.5.2 release targets **Windows 10/11 x64**. Android and Linux editions are 
 
 ## Get the app
 
-Open the [Releases](https://github.com/amirmmj550-create/Calculator-TNG/releases) page and download the Windows x64 installer or portable package.
+The [0.5.2 Releases page](https://github.com/amirmmj550-create/Calculator-TNG/releases/tag/v0.5.2) contains the official release notes. The installer and portable binaries have been prepared but are not attached to the GitHub release yet.
 
 > **Security and compatibility:** The 0.5.2 Windows binaries are not Authenticode-signed. Windows may show a SmartScreen or unknown-publisher warning. The release was tested on Windows 11 Pro x64 (Build 26300) with WebView2 Runtime 159.0.4402.78. Other Windows builds and systems without WebView2 were not covered by that test run. The installer is configured to bootstrap WebView2 when needed, but that path was not independently verified in the reported test.
 
