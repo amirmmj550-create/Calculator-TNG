@@ -1,0 +1,159 @@
+name: Materialize source and build Windows release
+
+on:
+  push:
+    paths:
+      - "bootstrap/source/**"
+
+permissions:
+  contents: write
+
+jobs:
+  materialize:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Restore verified source archive
+        shell: bash
+        run: |
+          python - <<'PY'
+          import base64, io, shutil, zipfile
+          from pathlib import Path, PurePosixPath
+
+          parts = sorted(Path("bootstrap/source").glob("part*.b64"))
+          if not parts:
+              raise SystemExit("No source archive parts were found.")
+          encoded = "".join(p.read_text(encoding="ascii").strip() for p in parts)
+          archive = base64.b64decode(encoded, validate=True)
+          if len(archive) < 100_000:
+              raise SystemExit("Reconstructed archive is unexpectedly small.")
+
+          preserve = {
+              "README.md", "README.fa.md", "README.zh-CN.md", "LICENSE",
+              "CHANGELOG.md", "INSTALL.md", "CONTRIBUTING.md", "SECURITY.md",
+              "SUPPORT.md", "CITATION.cff",
+              "RELEASE_NOTES-0.5.2.md", "RELEASE_NOTES-0.5.2.fa.md",
+              "RELEASE_NOTES-0.5.2.zh-CN.md",
+          }
+          root = Path.cwd().resolve()
+          with zipfile.ZipFile(io.BytesIO(archive)) as zf:
+              bad = zf.testzip()
+              if bad:
+                  raise SystemExit(f"ZIP CRC check failed: {bad}")
+              for item in zf.infolist():
+                  if item.is_dir():
+                      continue
+                  rel = PurePosixPath(item.filename)
+                  if rel.is_absolute() or ".." in rel.parts:
+                      raise SystemExit(f"Unsafe archive path: {item.filename}")
+                  if len(rel.parts) == 1 and rel.name in preserve:
+                      continue
+                  dest = (root / Path(*rel.parts)).resolve()
+                  if root not in dest.parents:
+                      raise SystemExit(f"Archive path escapes repository: {item.filename}")
+                  dest.parent.mkdir(parents=True, exist_ok=True)
+                  with zf.open(item) as source, dest.open("wb") as target:
+                      shutil.copyfileobj(source, target)
+
+          shutil.rmtree("bootstrap")
+          print(f"Restored {len(parts)} parts and {len(archive):,} archive bytes.")
+          PY
+
+      - name: Commit complete source tree
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "build: publish complete Calculator TNG 0.5.2 source"
+          git push origin HEAD:main
+
+  build-windows:
+    needs: materialize
+    runs-on: windows-latest
+    steps:
+      - name: Check out completed source tree
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run JavaScript tests and checks
+        run: npm run check
+
+      - name: Run Rust tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml --locked
+
+      - name: Build Windows application
+        run: npm run tauri:build
+
+      - name: Prepare installer, portable package and checksums
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $out = Join-Path $PWD "release-assets"
+          $portable = Join-Path $out "portable"
+          New-Item -ItemType Directory -Force -Path $portable | Out-Null
+
+          $installer = Get-ChildItem "src-tauri/target/release/bundle/nsis" -Filter "*.exe" -File | Select-Object -First 1
+          if (-not $installer) { throw "Tauri NSIS installer was not generated." }
+          Copy-Item $installer.FullName (Join-Path $out "Calculator TNG_0.5.2_x64-setup.exe")
+
+          $app = Get-ChildItem "src-tauri/target/release" -Filter "*.exe" -File |
+            Where-Object { $_.Name -notlike "*setup*" } |
+            Select-Object -First 1
+          if (-not $app) { throw "Standalone application executable was not generated." }
+          Copy-Item $app.FullName (Join-Path $portable "calculator-tng.exe")
+
+          @"
+          Calculator TNG 0.5.2 - Windows x64 portable edition
+
+          Run calculator-tng.exe from this folder.
+          Microsoft Edge WebView2 Runtime is required.
+          This executable is not Authenticode-signed.
+          "@ | Set-Content -Encoding UTF8 (Join-Path $portable "README.txt")
+
+          $portableZip = Join-Path $out "Calculator-TNG-0.5.2-win64-portable.zip"
+          Compress-Archive -Path (Join-Path $portable "*") -DestinationPath $portableZip -Force
+
+          $sourceZip = Join-Path $out "Calculator-TNG-0.5.2-source.zip"
+          git archive --format=zip --output=$sourceZip HEAD
+
+          $names = @(
+            "Calculator TNG_0.5.2_x64-setup.exe",
+            "Calculator-TNG-0.5.2-win64-portable.zip",
+            "Calculator-TNG-0.5.2-source.zip"
+          )
+          $lines = foreach ($name in $names) {
+            $file = Join-Path $out $name
+            $hash = (Get-FileHash -Algorithm SHA256 $file).Hash.ToLowerInvariant()
+            "$hash  $name"
+          }
+          $lines | Set-Content -Encoding ASCII (Join-Path $out "SHA256SUMS.txt")
+          Get-ChildItem $out -File | Select-Object Name, Length
+          Get-Content (Join-Path $out "SHA256SUMS.txt")
+
+      - name: Upload assets to existing GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          gh release upload v0.5.2 "release-assets/Calculator TNG_0.5.2_x64-setup.exe" "release-assets/Calculator-TNG-0.5.2-win64-portable.zip" "release-assets/Calculator-TNG-0.5.2-source.zip" "release-assets/SHA256SUMS.txt" --clobber
