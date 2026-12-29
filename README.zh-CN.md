@@ -11,7 +11,6 @@
 
 Calculator TNG 是一款 Windows 桌面计算器，既支持快速日常计算，也将专业工具组织在独立工作区中。0.5.2 版本面向 Windows 10/11 x64。Android 和 Linux 版本目前尚未推出，已列入未来开发计划。
 
-![主界面](docs/screenshots/home-light.png)
 
 ## 功能
 
