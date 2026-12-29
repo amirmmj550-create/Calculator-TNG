@@ -31,17 +31,9 @@ Calculator TNG 是一款 Windows 桌面计算器，既支持快速日常计算�
 
 **安全与兼容性说明：** 0.5.2 Windows 二进制文件未进行 Authenticode 签名，Windows 可能显示 SmartScreen 或未知发布者警告。测试报告记录的环境为 Windows 11 Pro x64（Build 26300）和 WebView2 Runtime 159.0.4402.78。其他 Windows 版本及未安装 WebView2 的系统未包含在该测试中。
 
-## 从源代码构建
+## 源代码发布状态
 
-需要 Windows 10/11 x64、Node.js 20.19 或更高版本、npm、带 MSVC 工具链的 Rust stable、Visual Studio C++ Build Tools、Windows SDK 和 Microsoft Edge WebView2 Runtime。
-
-在仓库根目录的 PowerShell 中运行：
-
-```powershell
-npm ci
-npm run check
-npm run tauri:build
-```
+完整应用源代码压缩包已经准备并完成验证，但**尚未上传到此 GitHub 仓库**。目前仓库仅包含项目文档和发行信息。Windows 安装程序和便携版也已准备好，但尚未附加到 GitHub Release。
 
 ## 测试
 
