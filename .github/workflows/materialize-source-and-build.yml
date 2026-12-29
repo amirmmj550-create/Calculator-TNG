@@ -3,7 +3,7 @@ name: Materialize source and build Windows release
 on:
   push:
     paths:
-      - "bootstrap/Calculator-TNG-0.5.2-bootstrap.zip"
+      - "bootstrap/source/**"
 
 permissions:
   contents: write
@@ -21,15 +21,16 @@ jobs:
         shell: bash
         run: |
           python - <<'PY'
-          import shutil, zipfile
+          import base64, io, shutil, zipfile
           from pathlib import Path, PurePosixPath
 
-          archive_path = Path("bootstrap/Calculator-TNG-0.5.2-bootstrap.zip")
-          if not archive_path.is_file():
-              raise SystemExit("Source archive was not found.")
-          archive = archive_path.read_bytes()
+          parts = sorted(Path("bootstrap/source").glob("part*.b64"))
+          if not parts:
+              raise SystemExit("No source archive parts were found.")
+          encoded = "".join(p.read_text(encoding="ascii").strip() for p in parts)
+          archive = base64.b64decode(encoded, validate=True)
           if len(archive) < 100_000:
-              raise SystemExit("Source archive is unexpectedly small.")
+              raise SystemExit("Reconstructed archive is unexpectedly small.")
 
           preserve = {
               "README.md", "README.fa.md", "README.zh-CN.md", "LICENSE",
@@ -39,7 +40,7 @@ jobs:
               "RELEASE_NOTES-0.5.2.zh-CN.md",
           }
           root = Path.cwd().resolve()
-          with zipfile.ZipFile(archive_path) as zf:
+          with zipfile.ZipFile(io.BytesIO(archive)) as zf:
               bad = zf.testzip()
               if bad:
                   raise SystemExit(f"ZIP CRC check failed: {bad}")
@@ -59,7 +60,7 @@ jobs:
                       shutil.copyfileobj(source, target)
 
           shutil.rmtree("bootstrap")
-          print(f"Restored verified source archive ({len(archive):,} bytes).")
+          print(f"Restored verified source archive from {len(parts)} chunks ({len(archive):,} bytes).")
           PY
 
       - name: Commit complete source tree
