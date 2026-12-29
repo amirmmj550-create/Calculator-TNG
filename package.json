@@ -4,6 +4,11 @@
   "version": "0.5.2",
   "type": "module",
   "scripts": {
+    "restore": "node scripts/restore-compressed-assets.mjs",
+    "predev": "npm run restore",
+    "prebuild": "npm run restore",
+    "precheck": "npm run restore",
+    "pretest": "npm run restore",
     "dev": "vite --host 127.0.0.1 --port 1420 --strictPort",
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1",
