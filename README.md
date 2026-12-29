@@ -43,27 +43,9 @@ The [0.5.2 Releases page](https://github.com/amirmmj550-create/Calculator-TNG/re
 
 > **Security and compatibility:** The 0.5.2 Windows binaries are not Authenticode-signed. Windows may show a SmartScreen or unknown-publisher warning. The release was tested on Windows 11 Pro x64 (Build 26300) with WebView2 Runtime 159.0.4402.78. Other Windows builds and systems without WebView2 were not covered by that test run. The installer is configured to bootstrap WebView2 when needed, but that path was not independently verified in the reported test.
 
-## Build from source
+## Source code availability
 
-### Requirements
-
-- Windows 10 or 11, x64
-- Node.js 20.19 or newer and npm
-- Rust stable with the MSVC toolchain
-- Visual Studio C++ Build Tools and Windows SDK
-- Microsoft Edge WebView2 Runtime
-
-### Build
-
-From the repository root in PowerShell:
-
-```powershell
-npm ci
-npm run check
-npm run tauri:build
-```
-
-The NSIS installer is generated under `src-tauri/target/release/bundle/nsis/`.
+The full application source archive has been prepared and verified, but the source tree has **not yet been uploaded to this GitHub repository**. The repository currently contains project documentation and release information. The Windows installer and portable package are also prepared but are not attached to the GitHub release yet.
 
 ## Verification
 
