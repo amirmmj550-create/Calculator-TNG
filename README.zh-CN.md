@@ -27,7 +27,7 @@ Calculator TNG 是一款 Windows 桌面计算器，既支持快速日常计算�
 
 ## 下载
 
-请从 [GitHub Releases](https://github.com/amirmmj550-create/Calculator-TNG/releases) 下载 Windows x64 安装程序或便携版压缩包。
+[0.5.2 版本发布页](https://github.com/amirmmj550-create/Calculator-TNG/releases/tag/v0.5.2)目前提供正式发行说明。安装程序和便携版文件已准备好，但尚未附加到 GitHub Release。
 
 **安全与兼容性说明：** 0.5.2 Windows 二进制文件未进行 Authenticode 签名，Windows 可能显示 SmartScreen 或未知发布者警告。测试报告记录的环境为 Windows 11 Pro x64（Build 26300）和 WebView2 Runtime 159.0.4402.78。其他 Windows 版本及未安装 WebView2 的系统未包含在该测试中。
 
